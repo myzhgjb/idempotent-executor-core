@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>幂等执行器 · 防重复副作用工作台</title>
+    <link rel="stylesheet" href="/style.css"/>
+</head>
+<body>
+
+<header class="topbar">
+    <div class="brand">
+        <div class="logo">IDM</div>
+        <div class="brand-text">
+            <h1>幂等执行器 · 防重复副作用</h1>
+            <p>Idempotency Key = 业务键 + 内容 SHA-256 · RUNNING 走对账，不盲目重跑</p>
+        </div>
+    </div>
+    <div class="top-actions">
+        <span class="pill" id="ledgerBadge">账本 --</span>
+        <span class="pill" id="execBadge">外部执行 --</span>
+        <span class="pill pill-ok" id="cacheBadge">缓存命中 --</span>
+        <button class="btn ghost" id="btnReset">重置演示</button>
+    </div>
+</header>
+
+<main>
+    <section class="kpis" id="kpis"></section>
+
+    <div class="layout">
+        <aside class="panel form-panel">
+            <div class="panel-head"><h2>提交业务动作</h2></div>
+            <div class="form-body">
+                <label class="field">
+                    <span>业务键</span>
+                    <input id="bk" value="INV-2026-0007"/>
+                </label>
+                <label class="field">
+                    <span>内容（参与摘要）</span>
+                    <input id="content" value="供应商=华东电子;金额=12800.00;含税=是"/>
+                </label>
+                <label class="field">
+                    <span>金额（元）</span>
+                    <input id="amount" value="12800.00"/>
+                </label>
+                <div class="form-actions">
+                    <button class="btn blue" id="btnOnce">单次提交</button>
+                    <button class="btn green" id="btnThree">连续提交 3 次</button>
+                    <button class="btn amber" id="btnConcurrent">并发 5 个同 key</button>
+                    <button class="btn red" id="btnSplit">半提交崩溃演示</button>
+                </div>
+                <div class="form-hint">
+                    半提交演示：外部已建单、账本停在 RUNNING。再点「单次提交」会先对账，不会重复建单。
+                </div>
+            </div>
+        </aside>
+
+        <section class="panel pipe-panel">
+            <div class="panel-head">
+                <h2>请求流水线</h2>
+                <span class="hint" id="pipeHint">提交 → 查账本 → 执行 → 落账</span>
+            </div>
+            <div class="pipe" id="pipeline"></div>
+            <div class="result-grid" id="resultArea"></div>
+        </section>
+    </div>
+
+    <section class="panel ledger-panel">
+        <div class="panel-head">
+            <h2>幂等账本 <span class="sub" id="ledgerSub">--</span></h2>
+            <span class="hint">RUNNING 表示"执行过但结果未知"，必须先对账</span>
+        </div>
+        <div id="ledgerBox" class="table-wrap"></div>
+    </section>
+
+    <section class="panel external-panel">
+        <div class="panel-head">
+            <h2>外部系统记录（联合主键去重）</h2>
+            <span class="hint">即使账本丢了，这一层也不会让同一业务键建出第二条</span>
+        </div>
+        <div id="externalBox" class="table-wrap"></div>
+    </section>
+</main>
+
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>
